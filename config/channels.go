@@ -33,7 +33,7 @@ type ChannelConfig struct {
 // 채널 ID 확인 방법: 디스코드 설정 -> 고급 -> 개발자 모드 ON,
 // 채널 우클릭 -> "채널 ID 복사".
 var Channels = map[string]ChannelConfig{
-	"1482655053646135440": { // #채팅방 (1번방)
+	"1482655057211162746": { // #채팅방 (1번방). 주의: 서버 ID 1482655053646135440 과 헷갈리기 쉽다
 		Name:     "채팅방",
 		Features: []Feature{AutoReply, Yacht},
 		Tone:     ToneMild,

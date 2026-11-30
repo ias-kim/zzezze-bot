@@ -142,7 +142,7 @@ main.go ──▶ features/ ──▶ yacht/ session/ voice/ config/ interaction
 
 ## 배포
 
-- `GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build`로 빌드하고, **EC2 t4g.nano**(프로젝트 리전: 시드니 ap-southeast-2)에서 systemd로 띄운다. Go 봇은 메모리를 수십 MB만 써서 nano(512MB)로 충분하다. 비용은 `docs/harness/profile.md` 참고.
+- `GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build`로 빌드하고, **EC2 t4g.micro**(프로젝트 리전: 시드니 ap-southeast-2)에서 systemd로 띄운다. Go 봇은 메모리를 수십 MB만 쓴다(실측 RSS 약 14MB). 무료 플랜에서는 t4g.nano를 만들 수 없어 micro(1GB)를 쓴다. 비용은 `docs/harness/profile.md` 참고.
 - 배포는 원자적으로 한다. `zzezze-bot.new`로 업로드한 뒤 `mv`로 바꿔치기하고 `systemctl restart`한다.
 - (2차) DB는 매일 `sqlite3 .backup`으로 백업하고, 백업본은 **EC2 밖**(로컬 Mac 또는 S3)에 보관한다.
 

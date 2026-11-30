@@ -12,7 +12,7 @@
 | API 형태 | 없음 (Discord 게이트웨이 이벤트 기반) |
 | 코딩 에이전트 | Claude Code (Pro 플랜) + Codex (무료 플랜) |
 | CI | GitHub Actions `make check`. 공개 레포라 무료 |
-| 배포 | EC2 t4g.nano (시드니 ap-southeast-2, arm64), systemd. AWS 프로젝트 리전이 하나로 고정돼 있어 서울은 쓸 수 없다 |
+| 배포 | EC2 t4g.micro (시드니 ap-southeast-2, arm64), systemd. AWS 프로젝트 리전이 하나로 고정돼 있어 서울은 쓸 수 없다 |
 | 위험 영역 | `store/` (2차, 잃으면 신뢰가 깨지는 데이터), `.env`의 `DISCORD_TOKEN` 유출 |
 | 교차 모델 검증 | 선택 사항. Codex 무료 플랜은 품질이 낮아 게이트로 쓰지 않는다 |
 | 목표 레벨 | Lv.2 + `store/`에만 게이트 2 |
@@ -43,7 +43,7 @@
 | Claude Code | Pro 정액. 추가 사용 결제는 꺼 둠. 관리 대상은 사용량 한도 (서브에이전트 1회 약 7만 토큰 실측) |
 | Codex | 0 (무료 플랜) |
 | GitHub Actions | 0 (공개 레포) |
-| EC2 t4g.nano + 공인 IPv4 + EBS 8GB | 약 $8~9 (시드니 기준 추정. 결제 전에 AWS 가격 계산기로 확인) |
+| EC2 t4g.micro + 공인 IPv4 + EBS gp3 8GB | 약 $12.16 (시드니 온디맨드, Price List API 2026-11-30: 인스턴스 $7.74 + IPv4 $3.65 + EBS $0.77). 무료 플랜 크레딧에서 차감 |
 | (2차) S3 백업 | 몇 센트 |
 
 ## 다음에 올릴 레벨

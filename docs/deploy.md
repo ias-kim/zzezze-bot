@@ -1,11 +1,11 @@
 # 배포
 
-대상: EC2 t4g.nano (arm64, Amazon Linux 2023), systemd. 구성 근거와 비용은 [harness/profile.md](harness/profile.md), 종료 순서는 [design/six-member.md](design/six-member.md)의 "배포"와 "공통 규칙".
+대상: EC2 t4g.micro (arm64, Amazon Linux 2023), systemd. 구성 근거와 비용은 [harness/profile.md](harness/profile.md), 종료 순서는 [design/six-member.md](design/six-member.md)의 "배포"와 "공통 규칙".
 
 ## 1. 사전 확인
 
 - AWS Settings > View all projects > Overview > Additional Info > Region 에서 프로젝트 리전을 확인한다. 이 계정은 리전 하나로 고정돼 있고(계정 주소로 정해짐) 다른 리전에는 만들 수 없다. 이 프로젝트는 시드니(ap-southeast-2)로 확인했다(2026-11-30). 봇은 디스코드 게이트웨이에 아웃바운드로만 붙으므로 리전이 지연에 주는 영향은 작다. 플랜(무료/유료)과 지출 한도도 확인한다.
-- 인스턴스: t4g.nano, Amazon Linux 2023 arm64.
+- 인스턴스: t4g.micro, Amazon Linux 2023 arm64, gp3 8GB(암호화), IMDSv2 필수. 무료 플랜은 free-tier-eligible 타입만 만들 수 있고 t4g.nano는 대상이 아니다. 운영 중인 인스턴스와 비용은 [exec-plan 결정 로그](exec-plans/active/phase1-chicken.md#결정-로그) 2026-11-30 항목.
 - 보안 그룹: 인바운드는 SSH(내 IP)만 연다. 봇은 아웃바운드(디스코드 접속)만 필요하다.
 
 ## 2. 서버 1회 준비

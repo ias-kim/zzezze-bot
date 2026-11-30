@@ -4,7 +4,7 @@
 
 ## 1. 사전 확인
 
-- AWS Settings > View all projects > Overview > Additional Info > Region 에서 프로젝트 리전을 확인한다. 이 계정은 리전 하나로 고정돼 있고(계정 주소로 정해짐) 다른 리전에는 만들 수 없다. 설계는 서울(ap-northeast-2)을 가정하므로 다르면 비용·지연을 다시 본다. 플랜(무료/유료)과 지출 한도도 확인한다.
+- AWS Settings > View all projects > Overview > Additional Info > Region 에서 프로젝트 리전을 확인한다. 이 계정은 리전 하나로 고정돼 있고(계정 주소로 정해짐) 다른 리전에는 만들 수 없다. 이 프로젝트는 시드니(ap-southeast-2)로 확인했다(2026-11-30). 봇은 디스코드 게이트웨이에 아웃바운드로만 붙으므로 리전이 지연에 주는 영향은 작다. 플랜(무료/유료)과 지출 한도도 확인한다.
 - 인스턴스: t4g.nano, Amazon Linux 2023 arm64.
 - 보안 그룹: 인바운드는 SSH(내 IP)만 연다. 봇은 아웃바운드(디스코드 접속)만 필요하다.
 

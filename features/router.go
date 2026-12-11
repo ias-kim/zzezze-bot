@@ -3,6 +3,7 @@ package features
 import (
 	"context"
 	"log"
+	"math/rand/v2"
 	"runtime/debug"
 	"sync"
 	"time"
@@ -53,6 +54,12 @@ func (r *Router) Handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	if panicked := safeRun("button "+id.Feature, func() { h(s, i, id) }); panicked {
 		ackSilently(s, i) // 응답 전에 죽었으면 "상호작용 실패" 대신 조용히 받는다
 	}
+}
+
+// Retired 는 없어진 기능의 버튼을 맡는다. 예전 메시지의 버튼을 끄고 누른 사람에게 만료를 안내한다.
+func Retired(s *discordgo.Session, i *discordgo.InteractionCreate, _ interactions.ID) {
+	cfg, _ := config.Lookup(i.ChannelID)
+	expireButtons(s, i, voice.Say(voice.SessionExpired, cfg.Tone, rand.IntN))
 }
 
 // SafeMessage 는 메시지 핸들러의 패닉을 로그로 남기고 삼킨다(discordgo 는 핸들러 패닉을 잡지 않는다).

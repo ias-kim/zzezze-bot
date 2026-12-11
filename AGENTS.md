@@ -26,9 +26,10 @@ discordgo는 `main.go`와 `features/`에서만 import한다(`_test.go` 포함). 
 - `voice/`: 봇 대사집(full/mild)과 주사위 눈. 로직 코드에 한국어 대사를 직접 쓰지 않고 `voice.Say()`로 가져온다. 새 대사 키는 상수, `keys` 목록, `lines` 표 세 곳에 넣는다(테스트가 어긋남을 잡는다).
 - `session/`: 버튼 달린 판의 메모리 상태, 방치 타이머, 종료 1회 보장, 유저 역인덱스. 봇 전체에 `Registry` 하나를 둔다. 판 상태는 `Do()` 안에서만 만진다.
 - `quiet/`: 소음 제어. 채널+트리거별 쿨다운(`Gate.Allow`)과 KST 자정까지 음소거(`Gate.MuteToday`, "오늘 그만"). 시각은 인자로 받는다.
-- `yacht/`: 게임 규칙 순수 함수. 지금은 치킨 판(`PlayChicken`). 주사위와 무작위 선택은 주입받는다.
+- `yacht/`: 게임 규칙 순수 함수. 지금은 꼴찌를 정하는 한 판(`PlayQuick`). 주사위와 무작위 선택은 주입받는다.
+- `settle/`: N분의 1 정산 순수 함수. "정산 84000 @철수" 해석(`Parse`), 보낼 사람(`Senders`), 분할(`Split`). 금액은 정수만 쓴다.
 - `timevote/`: 시간 투표 선택지(KST 18~23시 중 지나지 않은 정각) 계산. 시각은 인자로 받는다.
-- `features/`: 디스코드 이벤트 ↔ 순수 로직 변환과 화면 그리기만 한다. 판단은 디스코드 없이 테스트되는 함수(`Decide` 등)로 둔다. 파일: `autoreply.go`(밈), `nudge.go`(2번방 제안·오늘 그만), `chicken.go`(치킨 판), `timepoll.go`(시간 투표), `router.go`(버튼 라우팅·패닉 복구·종료), `respond.go`(상호작용 응답 헬퍼).
+- `features/`: 디스코드 이벤트 ↔ 순수 로직 변환과 화면 그리기만 한다. 판단은 디스코드 없이 테스트되는 함수(`Decide` 등)로 둔다. 파일: `autoreply.go`(밈), `nudge.go`(2번방 제안·오늘 그만), `quick.go`(야추 한 판), `settle.go`(정산), `timepoll.go`(시간 투표), `router.go`(버튼 라우팅·패닉 복구·종료), `respond.go`(상호작용 응답 헬퍼).
 - `main.go`: 세션 생성, 인텐트, 핸들러 등록, 종료 순서만 담당한다.
 
 예정 (exec-plan 단계 표기):

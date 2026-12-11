@@ -47,9 +47,12 @@ func main() {
 	// 메시지 트리거와 [오늘 그만] 버튼이 같은 Gate 를 봐야 하므로 Nudge 는 하나만 만든다.
 	nudge := features.NewNudge(quiet.New(features.NudgeCooldown))
 
+	quick := features.NewQuick(reg)
+
 	router := features.NewRouter()
 	router.On("nudge", nudge.HandleComponent)
-	router.On("chicken", features.NewChicken(reg).HandleComponent)
+	router.On("quick", quick.HandleComponent)
+	router.On("chicken", features.Retired) // 1차 첫 배포본이 올린 버튼 (ADR 0006)
 	router.On("timevote", features.NewTimeVote().HandleComponent)
 
 	// 기능 핸들러는 각자 config.Enabled 로 켜짐 여부를 확인한다.
@@ -58,6 +61,8 @@ func main() {
 	dg.AddHandler(onReady)
 	dg.AddHandler(features.SafeMessage("autoreply", features.NewAutoReply(quiet.New(features.MemeCooldown)).Handle))
 	dg.AddHandler(features.SafeMessage("nudge", nudge.Handle))
+	dg.AddHandler(features.SafeMessage("quick", quick.Handle))
+	dg.AddHandler(features.SafeMessage("settle", features.NewSettle().Handle))
 	dg.AddHandler(router.Handle)
 
 	if err := dg.Open(); err != nil {

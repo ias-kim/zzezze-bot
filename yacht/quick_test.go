@@ -53,7 +53,7 @@ func neverPick(t *testing.T) func(int) int {
 	}
 }
 
-func TestPlayChicken(t *testing.T) {
+func TestPlayQuick(t *testing.T) {
 	players := []string{"a", "b", "c"}
 	tests := []struct {
 		name       string
@@ -70,7 +70,7 @@ func TestPlayChicken(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			r, err := PlayChicken(players, scripted(t, tc.sums...), neverPick(t))
+			r, err := PlayQuick(players, scripted(t, tc.sums...), neverPick(t))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -87,9 +87,9 @@ func TestPlayChicken(t *testing.T) {
 	}
 }
 
-func TestPlayChickenTieRoundsOnlyTied(t *testing.T) {
+func TestPlayQuickTieRoundsOnlyTied(t *testing.T) {
 	// 1R: a=9 b=20 c=9 → a,c 동점. 2R: 동점자 a,c 만 굴림 a=12 c=8 → c 당첨.
-	r, err := PlayChicken([]string{"a", "b", "c"}, scripted(t, 9, 20, 9, 12, 8), neverPick(t))
+	r, err := PlayQuick([]string{"a", "b", "c"}, scripted(t, 9, 20, 9, 12, 8), neverPick(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,8 +112,8 @@ func TestPlayChickenTieRoundsOnlyTied(t *testing.T) {
 	}
 }
 
-func TestPlayChickenSumMatchesDice(t *testing.T) {
-	r, err := PlayChicken([]string{"a", "b"}, scripted(t, 17, 23), neverPick(t))
+func TestPlayQuickSumMatchesDice(t *testing.T) {
+	r, err := PlayQuick([]string{"a", "b"}, scripted(t, 17, 23), neverPick(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,10 +128,10 @@ func TestPlayChickenSumMatchesDice(t *testing.T) {
 	}
 }
 
-func TestPlayChickenThirdRerollDecides(t *testing.T) {
+func TestPlayQuickThirdRerollDecides(t *testing.T) {
 	// 첫 굴림 + 재굴림 3번 = 4라운드. 마지막(3번째 재굴림)에서 결판나면 pick 없음.
 	// 1R a=b=10(c=20) → 2R a=b=11 → 3R a=b=12 → 4R a=13 b=9 → b 당첨.
-	r, err := PlayChicken([]string{"a", "b", "c"},
+	r, err := PlayQuick([]string{"a", "b", "c"},
 		scripted(t, 10, 10, 20, 11, 11, 12, 12, 13, 9), neverPick(t))
 	if err != nil {
 		t.Fatal(err)
@@ -144,11 +144,11 @@ func TestPlayChickenThirdRerollDecides(t *testing.T) {
 	}
 }
 
-func TestPlayChickenPickAfterThreeRerolls(t *testing.T) {
+func TestPlayQuickPickAfterThreeRerolls(t *testing.T) {
 	// 4라운드 모두 a,b 동점 → pick 으로 결정.
 	var gotN int
 	pick := func(n int) int { gotN = n; return 1 }
-	r, err := PlayChicken([]string{"a", "b", "c"},
+	r, err := PlayQuick([]string{"a", "b", "c"},
 		scripted(t, 10, 10, 20, 11, 11, 12, 12, 13, 13), pick)
 	if err != nil {
 		t.Fatal(err)
@@ -164,9 +164,9 @@ func TestPlayChickenPickAfterThreeRerolls(t *testing.T) {
 	}
 }
 
-func TestPlayChickenPickAllTied(t *testing.T) {
+func TestPlayQuickPickAllTied(t *testing.T) {
 	// 전원 매 라운드 동점 → 동점자 전체(3명) 중 pick.
-	r, err := PlayChicken([]string{"a", "b", "c"},
+	r, err := PlayQuick([]string{"a", "b", "c"},
 		scripted(t, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10),
 		func(n int) int {
 			if n != 3 {
@@ -182,8 +182,8 @@ func TestPlayChickenPickAllTied(t *testing.T) {
 	}
 }
 
-func TestPlayChickenInvalidPick(t *testing.T) {
-	_, err := PlayChicken([]string{"a", "b"},
+func TestPlayQuickInvalidPick(t *testing.T) {
+	_, err := PlayQuick([]string{"a", "b"},
 		scripted(t, 10, 10, 10, 10, 10, 10, 10, 10),
 		func(n int) int { return n }) // 범위 밖
 	if !errors.Is(err, ErrInvalidPick) {
@@ -191,7 +191,7 @@ func TestPlayChickenInvalidPick(t *testing.T) {
 	}
 }
 
-func TestPlayChickenPlayerErrors(t *testing.T) {
+func TestPlayQuickPlayerErrors(t *testing.T) {
 	tests := []struct {
 		name    string
 		players []string
@@ -207,7 +207,7 @@ func TestPlayChickenPlayerErrors(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			rolled := false
 			roll := func() int { rolled = true; return 1 }
-			_, err := PlayChicken(tc.players, roll, pickFirst)
+			_, err := PlayQuick(tc.players, roll, pickFirst)
 			if !errors.Is(err, tc.want) {
 				t.Errorf("err = %v, want %v", err, tc.want)
 			}
@@ -218,9 +218,9 @@ func TestPlayChickenPlayerErrors(t *testing.T) {
 	}
 }
 
-func TestPlayChickenDoesNotMutateInput(t *testing.T) {
+func TestPlayQuickDoesNotMutateInput(t *testing.T) {
 	players := []string{"a", "b", "c"}
-	_, err := PlayChicken(players, scripted(t, 20, 10, 15), neverPick(t))
+	_, err := PlayQuick(players, scripted(t, 20, 10, 15), neverPick(t))
 	if err != nil {
 		t.Fatal(err)
 	}

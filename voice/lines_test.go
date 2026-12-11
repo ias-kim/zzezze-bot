@@ -41,7 +41,7 @@ func TestKeyListMatchesTable(t *testing.T) {
 }
 
 func TestSayReplacesPlaceholders(t *testing.T) {
-	got := Say(ChickenLoser, config.ToneFull, first, "{user}", "니얼굴디크")
+	got := Say(YachtLoser, config.ToneFull, first, "{user}", "니얼굴디크")
 	if !strings.Contains(got, "니얼굴디크") {
 		t.Errorf("placeholder not replaced: %q", got)
 	}
@@ -112,6 +112,31 @@ func TestTimeOptionLabels(t *testing.T) {
 		}
 		if Say(TimePollFailed, tone, first) == "" {
 			t.Errorf("tone %q: TimePollFailed is empty", tone)
+		}
+	}
+}
+
+// 야추는 놀이다. 돈 낼 사람을 정하는 말이 섞이면 안 된다(ADR 0006). 모든 변형을 본다.
+func TestYachtLinesDoNotMentionPaying(t *testing.T) {
+	for _, k := range []Key{YachtOpen, YachtJoined, YachtCancel, YachtTie, YachtLoser, JoinBtnLabel} {
+		for tone, variants := range lines[k] {
+			for _, l := range variants {
+				for _, bad := range []string{"치킨", "쏩니다", "쏘신", "스폰서", "🍗", "잘 먹겠"} {
+					if strings.Contains(l, bad) {
+						t.Errorf("%s/%s 에 %q: %q", k, tone, bad, l)
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestNudgeChickenDoesNotMentionPaying(t *testing.T) {
+	for tone, variants := range lines[NudgeChicken] {
+		for _, l := range variants {
+			if strings.Contains(l, "쏘") || strings.Contains(l, "쏠") || strings.Contains(l, "야추") || strings.Contains(l, "주사위") {
+				t.Errorf("%s: 치킨 제안은 시간 투표여야 한다: %q", tone, l)
+			}
 		}
 	}
 }

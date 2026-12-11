@@ -36,4 +36,4 @@ BM 증바람 서버용 디스코드 봇. 봇 1개가 채널 ID를 보고 방마�
 
 ## 배포
 
-EC2 t4g.nano(arm64)에서 systemd로 돌린다. 빌드 명령과 배포 절차는 [설계 문서의 "배포" 절](docs/design/six-member.md#배포)이 원천이다.
+EC2 t4g.micro(arm64)에서 systemd로 돌린다. 빌드 명령과 배포 절차는 [설계 문서의 "배포" 절](docs/design/six-member.md#배포)이 원천이다.

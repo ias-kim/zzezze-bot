@@ -3,7 +3,7 @@ package config
 import "testing"
 
 const (
-	chatRoom = "1482655053646135440" // #채팅방 (1번방)
+	chatRoom = "1482655057211162746" // #채팅방 (1번방)
 	gaeggul  = "1538222697501298782" // #개꿀이즤 (2번방)
 )
 

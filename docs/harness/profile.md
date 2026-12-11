@@ -12,7 +12,7 @@
 | API 형태 | 없음 (Discord 게이트웨이 이벤트 기반) |
 | 코딩 에이전트 | Claude Code (Pro 플랜) + Codex (무료 플랜) |
 | CI | GitHub Actions `make check`. 공개 레포라 무료 |
-| 배포 | EC2 t4g.nano (서울, arm64), systemd |
+| 배포 | EC2 t4g.micro (시드니 ap-southeast-2, arm64), systemd. AWS 프로젝트 리전이 하나로 고정돼 있어 서울은 쓸 수 없다 |
 | 위험 영역 | `store/` (2차, 잃으면 신뢰가 깨지는 데이터), `.env`의 `DISCORD_TOKEN` 유출 |
 | 교차 모델 검증 | 선택 사항. Codex 무료 플랜은 품질이 낮아 게이트로 쓰지 않는다 |
 | 목표 레벨 | Lv.2 + `store/`에만 게이트 2 |
@@ -24,8 +24,8 @@
 | 혼자 개발, 사용자 5명 | 문서는 지도(`AGENTS.md`), 설계, 진행 중 계획, handoff 위주 | 팀용 절차 (GC 정기 자동 실행, 승인 워크플로) |
 | 배우면서 만듦 | 규칙을 스크립트로 강제 (`make check`) | 문서에만 있는 규칙 |
 | Codex가 약함 | 검증은 Claude `reviewer` 서브에이전트가 맡음 | Codex 결과에 기대는 게이트 |
-| Pro 플랜 사용량 한도 | 서브에이전트는 검증에만 쓰고 가벼운 모델 지정 (explorer=haiku, reviewer=sonnet). 단계마다 세션을 새로 시작하고 `docs/handoff.md`로 이어감 | 구현을 여러 에이전트로 쪼개기 |
-| 공개 레포 | `.gitignore`로 비밀값 제외, 커밋 전 토큰 검사 | 비밀값 커밋 |
+| Pro 플랜 사용량 한도 | 서브에이전트에는 가벼운 모델 지정 (explorer=haiku, reviewer=sonnet, 구현=sonnet). 구현 병렬화는 **맡는 파일이 서로 겹치지 않고, 계약(exec-plan)을 먼저 커밋한 경우에만** 한다. 같은 패키지를 동시에 고치면 워크트리로 격리한다. 에이전트 1개당 약 10만 토큰 (2026-11-19 실측) | 계약 없이 구현을 쪼개기, 같은 파일을 여러 에이전트가 고치기 |
+| 공개 레포 | `.gitignore`로 비밀값(`.env`) 제외. 별도 토큰 검사 스크립트는 두지 않는다(GitHub 비밀 스캔에 맡김) | 비밀값 커밋 |
 | 2차부터 포인트 원장 | `store/` 변경 PR만 `reviewer` 필수 ([ADR 0005](../adr/0005-store-review-gate.md)) | 모든 PR에 무거운 리뷰 |
 
 ## 게이트
@@ -43,7 +43,7 @@
 | Claude Code | Pro 정액. 추가 사용 결제는 꺼 둠. 관리 대상은 사용량 한도 (서브에이전트 1회 약 7만 토큰 실측) |
 | Codex | 0 (무료 플랜) |
 | GitHub Actions | 0 (공개 레포) |
-| EC2 t4g.nano + 공인 IPv4 + EBS 8GB | 약 $8 (서울. 결제 전에 AWS 가격 계산기로 확인) |
+| EC2 t4g.micro + 공인 IPv4 + EBS gp3 8GB | 약 $12.16 (시드니 온디맨드, Price List API 2026-11-30: 인스턴스 $7.74 + IPv4 $3.65 + EBS $0.77). 무료 플랜 크레딧에서 차감 |
 | (2차) S3 백업 | 몇 센트 |
 
 ## 다음에 올릴 레벨

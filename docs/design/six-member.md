@@ -47,6 +47,8 @@ main.go ──▶ features/ ──▶ yacht/ session/ voice/ config/ interaction
 | `voice/` | 모든 봇 대사(full/mild), 주사위 눈 | ✕ |
 | `session/` | 메시지 ID를 키로 판 상태 보관, 타이머, 종료 1회 보장, 유저 역인덱스 | ✕ |
 | `yacht/` | 순수 게임 로직 (`Score`, `Duel.Apply`, 치킨 판) | ✕ |
+| `quiet/` | 소음 제어 (쿨다운, "오늘 그만") | ✕ |
+| `timevote/` | 시간 투표 선택지 계산 (KST) | ✕ |
 | `store/` (2차) | SQLite 원장. 모든 함수가 `*sql.Tx`를 받음 | ✕ |
 | `features/` | 디스코드 이벤트 ↔ 순수 로직 변환, 화면 그리기 | ○ |
 
@@ -64,7 +66,8 @@ main.go ──▶ features/ ──▶ yacht/ session/ voice/ config/ interaction
 ## session.Registry
 
 - 메시지 ID를 키로 판 상태를 보관하고, 판마다 락을 따로 둔다.
-- `Touch(d)`는 타이머를 재설정한다. 방치 시간은 **마지막 행동부터** 센다.
+- `Touch(msgID)`는 타이머를 재설정한다. 방치 시간(`Game.Idle`)은 `Start`할 때 정하고, **마지막 행동부터** 센다.
+- 판 상태는 `Do(msgID, fn)` 안에서만 만진다. fn 안에서는 디스코드 호출 같은 I/O를 하지 않는다.
 - `Finish()`는 처음 호출됐을 때만 true를 돌려주고, 판과 유저 역인덱스를 함께 지운다. 그래서 타이머 만료와 클릭이 동시에 들어와도 한 번만 끝난다.
 - `userID → msgID` 역인덱스를 둔다. 한 유저는 수락 대기 중인 판까지 포함해 **동시에 판 1개**만 가질 수 있다.
 - `CloseAll()`은 종료할 때 모든 타이머를 멈추고 남은 판 목록을 돌려준다.
@@ -76,9 +79,9 @@ main.go ──▶ features/ ──▶ yacht/ session/ voice/ config/ interaction
   - 참가자마다 주사위 5개를 한 번 굴려 합계로 겨루고, **최저점이 당첨**이다.
   - 동점이면 동점자끼리 최대 3라운드까지 다시 굴린다. 그래도 같으면 주입받은 무작위 함수로 한 명을 고른다(테스트에서는 고정값). 결과는 메시지를 한 번만 수정해서 보여준다.
   - 포인트는 움직이지 않는다. 2차부터 `matches(kind='chicken')`에 기록한다.
-- **시간**: `몇\s*시|언제\s*(봄|볼|만나)` 같은 말 → `[⏰ 시간 투표]`
+- **시간**: `몇\s*시`("몇 시간"은 제외), `언제\s*(봄|볼|만나|만날)` 같은 말 → `[⏰ 시간 투표]`. 정확한 패턴은 `features/nudge.go`가 원천이다
   - 봇이 디스코드 **기본 투표**를 복수 선택으로 올린다. 선택지는 오늘 18~23시 중 아직 지나지 않은 정각이다. 모두 지났으면 내일 18~23시를 쓴다. 3시간 뒤 마감한다.
-- **밈** (`features/autoreply.go`, 두 방 모두): "쮀쮀" 계열에만 반응한다. "줘줘", "졸졸"은 평범한 말에 오작동하므로 제외한다. 패턴이 단순해서 테스트 안의 표로 충분하다.
+- **밈** (`features/autoreply.go`, 두 방 모두): "쮀쮀이야" 계열과 그 변형(줴줴이야, 체재희야, 제제이야, "주 ㅔ" 같은 자모 분리)에 반응한다. "줘줘", "졸졸"은 평범한 말에 오작동하므로 제외한다. 원문에 답장으로 보내고 멘션 알림은 끈다. 패턴이 단순해서 테스트 안의 표로 충분하다.
 - **소음 제어**: 트리거별·채널별 쿨다운은 30분이다. `[🔕 오늘 그만]`을 누르면 KST 자정까지 해당 트리거를 멈춘다. 봇 메시지와 명령어 메시지에는 반응하지 않는다.
 - **트리거 테스트 데이터** (nudge 전용): 실제 2번방 문장으로 `features/testdata/nudge_hit.txt`, `nudge_miss.txt`를 만들고 테이블 테스트로 고정한다.
 
@@ -139,7 +142,7 @@ main.go ──▶ features/ ──▶ yacht/ session/ voice/ config/ interaction
 
 ## 배포
 
-- `GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build`로 빌드하고, **EC2 t4g.nano**(서울)에서 systemd로 띄운다. Go 봇은 메모리를 수십 MB만 써서 nano(512MB)로 충분하다. 비용은 `docs/harness/profile.md` 참고.
+- `GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build`로 빌드하고, **EC2 t4g.micro**(프로젝트 리전: 시드니 ap-southeast-2)에서 systemd로 띄운다. Go 봇은 메모리를 수십 MB만 쓴다(실측 RSS 약 14MB). 무료 플랜에서는 t4g.nano를 만들 수 없어 micro(1GB)를 쓴다. 비용은 `docs/harness/profile.md` 참고.
 - 배포는 원자적으로 한다. `zzezze-bot.new`로 업로드한 뒤 `mv`로 바꿔치기하고 `systemctl restart`한다.
 - (2차) DB는 매일 `sqlite3 .backup`으로 백업하고, 백업본은 **EC2 밖**(로컬 Mac 또는 S3)에 보관한다.
 

@@ -19,7 +19,7 @@ const sep = ":"
 // 판 상태는 session.Registry(메시지 ID 키)에 있으므로 여기에는 담지 않는다.
 type ID struct {
 	Feature string // 예: "yacht", "nudge"
-	Action  string // 예: "hold", "accept", "chicken"
+	Action  string // 예: "hold", "accept", "mute"
 	Arg     string // 선택. 예: "3", "join"
 }
 

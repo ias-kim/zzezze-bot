@@ -257,6 +257,7 @@ func TestQuickJoinRow(t *testing.T) {
 func TestQuickAsk(t *testing.T) {
 	for _, in := range []string{
 		"야추겜 ㄱㄱ", "야추겜ㄱㄱ", "야추 ㄱ?", "야추 한판 하자", "야추 한 판?", "야추게임 할 사람", "야추 할래?", "야추 한판 ㄱ", "심심한데 야추 하자",
+		"야추 한번 하자", "야추 한판 더?", "야추 한판 ㅋㅋ", "야추 한판~ ㄱ", "야추 할 사람 손", "야추 ㄱㄱㄱ!!",
 	} {
 		if !quickAsk(in) {
 			t.Errorf("quickAsk(%q) = false, want true", in)
@@ -264,6 +265,7 @@ func TestQuickAsk(t *testing.T) {
 	}
 	for _, in := range []string{
 		"", "야추", "야추겜 졌다", "야추 고수", "야추 한판 졌음", "야추겜 재밌었다", "치킨 ㄱㄱ", "어제 야추 했는데",
+		"어제 야추 하자고 했는데 안했네", "야추겜 하자고 했잖아", "야추 ㄱ 아니고", "야추 ㄱㅅ", "야추 ㄱㅊ", "야추 ㄱㄴ",
 	} {
 		if quickAsk(in) {
 			t.Errorf("quickAsk(%q) = true, want false", in)

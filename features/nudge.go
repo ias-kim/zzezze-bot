@@ -75,7 +75,7 @@ func (n *Nudge) Decide(channelID string, fromBot bool, content string) (string, 
 	if !config.Enabled(channelID, config.Nudge) {
 		return "", false
 	}
-	if quickAsk(content) { // 야추 판이 열리는 메시지에는 제안을 겹쳐 달지 않는다
+	if config.Enabled(channelID, config.Yacht) && quickAsk(content) { // 야추 판이 열리는 메시지에는 제안을 겹쳐 달지 않는다
 		return "", false
 	}
 	trigger, ok := nudgeTrigger(content)

@@ -38,16 +38,20 @@ var (
 	userMention  = regexp.MustCompile(`<@!?(\d+)>`)
 	groupMention = regexp.MustCompile(`<@&\d+>|@everyone|@here`) // 몇 명인지 알 수 없어 받지 않는다
 
-	// 8만4천500원 = (만)(천)(나머지). 쉼표는 세 자리마다 있을 때만 받는다.
-	amountPattern = regexp.MustCompile(`^(?:(\d{1,5})\s*만)?\s*(?:(\d)\s*천)?\s*(\d{1,3}(?:,\d{3}){1,3}|\d{1,9})?\s*원?$`)
+	// 8만4천500원 = (만)(천)(나머지) 뒤에 숫자 없는 메모("치킨값")가 올 수 있다. 쉼표는 세 자리마다 있을 때만 받는다.
+	amountPattern = regexp.MustCompile(`^(?:(\d{1,5})\s*만)?\s*(?:(\d)\s*천)?\s*(\d{1,3}(?:,\d{3}){1,3}|\d{1,9})?\s*원?(?:\s+(\D*))?$`)
+
+	// "정산" 바로 뒤가 공백, 숫자, 멘션일 때만 부른 말이다("정산서", "정산했어?" 제외).
+	callPattern = regexp.MustCompile(`^정산(?:$|[\s\d<@])`)
 )
 
 // Parse 는 "정산 84000 @철수 @영희" 형식을 읽는다. 금액과 멘션의 순서는 상관없다.
 func Parse(content string) (Request, Status) {
-	rest, ok := strings.CutPrefix(strings.TrimSpace(content), "정산")
-	if !ok {
+	content = strings.TrimSpace(content)
+	if !callPattern.MatchString(content) {
 		return Request{}, Ignore
 	}
+	rest := strings.TrimPrefix(content, "정산")
 	var req Request
 	for _, m := range userMention.FindAllStringSubmatch(rest, -1) {
 		req.Mentions = append(req.Mentions, m[1])
@@ -63,8 +67,8 @@ func Parse(content string) (Request, Status) {
 		return req, OK
 	case isAmount || rest == "":
 		return Request{}, Usage
-	case (len(req.Mentions) > 0 || group) && strings.ContainsAny(rest, "0123456789"):
-		return Request{}, Usage // 숫자와 사람이 다 있으면 정산하려던 말로 본다
+	case (len(req.Mentions) > 0 || group) && rest[0] >= '0' && rest[0] <= '9':
+		return Request{}, Usage // 사람이 있고 숫자로 시작하면 정산하려던 말로 본다
 	default:
 		return Request{}, Ignore
 	}
@@ -72,7 +76,7 @@ func Parse(content string) (Request, Status) {
 
 func parseAmount(s string) (int, bool) {
 	m := amountPattern.FindStringSubmatch(s)
-	if m == nil {
+	if m == nil || m[1]+m[2]+m[3] == "" || strings.Contains(m[4], "씩") { // "원씩"은 총액이 아니다
 		return 0, false
 	}
 	// 자릿수를 정규식이 제한하므로 Atoi 는 넘치지 않는다. 빈 그룹은 0 이 된다.
@@ -81,6 +85,9 @@ func parseAmount(s string) (int, bool) {
 	plain, _ := strconv.Atoi(strings.ReplaceAll(m[3], ",", ""))
 	if (m[2] != "" && plain >= 1000) || (m[1] != "" && plain >= 10000) {
 		return 0, false // "8만 50000" 처럼 단위가 겹친다
+	}
+	if m[1] != "" && m[2] == "" && m[3] != "" && plain < 100 {
+		return 0, false // "8만 4"는 8만4천의 오타일 수 있어 되묻는다
 	}
 	total := man*10000 + cheon*1000 + plain
 	return total, total > 0 && total <= MaxTotal

@@ -24,8 +24,9 @@ const QuickJoinWindow = 60 * time.Second
 
 const quickFeature = "quick"
 
-// quickCall 은 야추를 하자고 부르는 말이다. "야추겜 졌다", "야추 고수" 같은 말은 걸러진다.
-var quickCall = regexp.MustCompile(`야추\s*(겜|게임)?\s*((한\s*판\s*)?(ㄱ|하자|할\s*(래|까|사람))|한\s*판\s*[?？!~]*$)`)
+// quickCall 은 야추를 하자고 부르는 말이다. "ㄱㄱ", "하자", "한판"은 문장 끝에 올 때만 받는다
+// ("야추 하자고 했는데", "야추 ㄱㅅ", "야추겜 졌다" 제외).
+var quickCall = regexp.MustCompile(`야추\s*(겜|게임)?\s*(한\s*[판번]\s*(더)?[\s~]*)?(할\s*(래|까|사람)|(ㄱ+|하자)[\s?？!~.ㅋㅎ]*$)|야추\s*(겜|게임)?\s*한\s*[판번]\s*(더)?[\s?？!~.ㅋㅎ]*$`)
 
 func quickAsk(content string) bool { return quickCall.MatchString(content) }
 

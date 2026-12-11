@@ -15,12 +15,18 @@ import (
 	"zzezze-bot/yacht"
 )
 
-var _ interface{ closeInfo() (string, config.Tone) } = (*chickenState)(nil)
+var _ interface{ closeInfo() (string, config.Tone) } = (*quickState)(nil)
 
-func chickenFirst(n int) int { return 0 }
+func quickFirst(n int) int { return 0 }
 
-// chickenSeq 는 주어진 눈을 순서대로 돌려주는 Roll 이다.
-func chickenSeq(vals ...int) func() int {
+// quickOpen 은 Handle 이 메시지를 올린 뒤 하는 일(상태 만들기 → 등록)을 디스코드 없이 한다.
+func quickOpen(reg *session.Registry, msgID, channelID, user string, tone config.Tone, pick voice.Picker, onExpire func(string, any)) (string, error) {
+	st := newQuickState(channelID, user, tone, pick)
+	return st.openScreen(), quickStart(reg, msgID, st, onExpire)
+}
+
+// quickSeq 는 주어진 눈을 순서대로 돌려주는 Roll 이다.
+func quickSeq(vals ...int) func() int {
 	i := 0
 	return func() int {
 		v := vals[i%len(vals)]
@@ -29,20 +35,20 @@ func chickenSeq(vals ...int) func() int {
 	}
 }
 
-func TestChickenJoinWindow(t *testing.T) {
-	if ChickenJoinWindow != 60*time.Second {
-		t.Fatalf("ChickenJoinWindow = %v, want 60s", ChickenJoinWindow)
+func TestQuickJoinWindow(t *testing.T) {
+	if QuickJoinWindow != 60*time.Second {
+		t.Fatalf("QuickJoinWindow = %v, want 60s", QuickJoinWindow)
 	}
 }
 
-func TestChickenOpen_첫참가자는_누른사람(t *testing.T) {
+func TestQuickOpen_첫참가자는_누른사람(t *testing.T) {
 	reg := session.New()
-	text, err := chickenOpen(reg, "m1", "ch1", "u1", config.ToneFull, chickenFirst, nil)
+	text, err := quickOpen(reg, "m1", "ch1", "u1", config.ToneFull, quickFirst, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(text, voice.Say(voice.ChickenOpen, config.ToneFull, chickenFirst)) {
-		t.Errorf("모집 화면에 ChickenOpen 대사가 없다: %q", text)
+	if !strings.Contains(text, voice.Say(voice.YachtOpen, config.ToneFull, quickFirst)) {
+		t.Errorf("모집 화면에 YachtOpen 대사가 없다: %q", text)
 	}
 	if !strings.Contains(text, mention("u1")) {
 		t.Errorf("모집 화면에 참가자가 없다: %q", text)
@@ -50,38 +56,38 @@ func TestChickenOpen_첫참가자는_누른사람(t *testing.T) {
 	if got, ok := reg.UserGame("u1"); !ok || got != "m1" {
 		t.Errorf("UserGame = %q,%v", got, ok)
 	}
-	var st *chickenState
-	_ = reg.Do("m1", func(s any) { st = s.(*chickenState) })
+	var st *quickState
+	_ = reg.Do("m1", func(s any) { st = s.(*quickState) })
 	ch, tone := st.closeInfo()
 	if ch != "ch1" || tone != config.ToneFull {
 		t.Errorf("closeInfo = %q,%q", ch, tone)
 	}
 }
 
-func TestChickenOpen_다른판에_있으면_거절(t *testing.T) {
+func TestQuickOpen_다른판에_있으면_거절(t *testing.T) {
 	reg := session.New()
 	if err := reg.Start("other", session.Game{Idle: time.Minute, Users: []string{"u1"}}); err != nil {
 		t.Fatal(err)
 	}
-	_, err := chickenOpen(reg, "m1", "ch1", "u1", config.ToneMild, chickenFirst, nil)
+	_, err := quickOpen(reg, "m1", "ch1", "u1", config.ToneMild, quickFirst, nil)
 	if !errors.Is(err, session.ErrUserBusy) {
 		t.Fatalf("err = %v, want ErrUserBusy", err)
 	}
-	if k := chickenRejectKey(err); k != voice.AlreadyInGame {
+	if k := quickRejectKey(err); k != voice.AlreadyInGame {
 		t.Errorf("reject key = %v", k)
 	}
 }
 
-func TestChickenOpen_이미_판인_메시지(t *testing.T) {
+func TestQuickOpen_이미_판인_메시지(t *testing.T) {
 	reg := session.New()
-	if _, err := chickenOpen(reg, "m1", "ch1", "u1", config.ToneMild, chickenFirst, nil); err != nil {
+	if _, err := quickOpen(reg, "m1", "ch1", "u1", config.ToneMild, quickFirst, nil); err != nil {
 		t.Fatal(err)
 	}
-	_, err := chickenOpen(reg, "m1", "ch1", "u2", config.ToneMild, chickenFirst, nil)
+	_, err := quickOpen(reg, "m1", "ch1", "u2", config.ToneMild, quickFirst, nil)
 	if !errors.Is(err, session.ErrExists) {
 		t.Fatalf("err = %v, want ErrExists", err)
 	}
-	if k := chickenRejectKey(err); k != voice.AlreadyInGame {
+	if k := quickRejectKey(err); k != voice.AlreadyInGame {
 		t.Errorf("reject key = %v", k)
 	}
 	if _, ok := reg.UserGame("u2"); ok {
@@ -89,12 +95,12 @@ func TestChickenOpen_이미_판인_메시지(t *testing.T) {
 	}
 }
 
-func TestChickenJoin(t *testing.T) {
+func TestQuickJoin(t *testing.T) {
 	reg := session.New()
-	if _, err := chickenOpen(reg, "m1", "ch1", "u1", config.ToneFull, chickenFirst, nil); err != nil {
+	if _, err := quickOpen(reg, "m1", "ch1", "u1", config.ToneFull, quickFirst, nil); err != nil {
 		t.Fatal(err)
 	}
-	text, err := chickenJoin(reg, "m1", "u2", chickenFirst)
+	text, err := quickJoin(reg, "m1", "u2", quickFirst)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,15 +113,15 @@ func TestChickenJoin(t *testing.T) {
 		t.Errorf("참가 순서가 아니다: %q", text)
 	}
 	var players []string
-	_ = reg.Do("m1", func(s any) { players = append(players, s.(*chickenState).players...) })
+	_ = reg.Do("m1", func(s any) { players = append(players, s.(*quickState).players...) })
 	if len(players) != 2 || players[0] != "u1" || players[1] != "u2" {
 		t.Errorf("players = %v", players)
 	}
 }
 
-func TestChickenJoin_에러_매핑(t *testing.T) {
+func TestQuickJoin_에러_매핑(t *testing.T) {
 	reg := session.New()
-	if _, err := chickenOpen(reg, "m1", "ch1", "u1", config.ToneMild, chickenFirst, nil); err != nil {
+	if _, err := quickOpen(reg, "m1", "ch1", "u1", config.ToneMild, quickFirst, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := reg.Start("other", session.Game{Idle: time.Minute, Users: []string{"u3"}}); err != nil {
@@ -131,30 +137,30 @@ func TestChickenJoin_에러_매핑(t *testing.T) {
 		{"다른 판", "m1", "u3", session.ErrUserBusy, voice.AlreadyInGame},
 	}
 	for _, c := range cases {
-		_, err := chickenJoin(reg, c.msg, c.user, chickenFirst)
+		_, err := quickJoin(reg, c.msg, c.user, quickFirst)
 		if !errors.Is(err, c.wantErr) {
 			t.Errorf("%s: err = %v, want %v", c.name, err, c.wantErr)
 		}
-		if k := chickenRejectKey(err); k != c.wantKey {
+		if k := quickRejectKey(err); k != c.wantKey {
 			t.Errorf("%s: key = %v, want %v", c.name, k, c.wantKey)
 		}
 	}
 	var n int
-	_ = reg.Do("m1", func(s any) { n = len(s.(*chickenState).players) })
+	_ = reg.Do("m1", func(s any) { n = len(s.(*quickState).players) })
 	if n != 1 {
 		t.Errorf("거절 뒤 참가자 수 = %d, want 1", n)
 	}
 }
 
-func TestChickenResultText_재굴림없음(t *testing.T) {
-	res := yacht.ChickenResult{
+func TestQuickResultText_재굴림없음(t *testing.T) {
+	res := yacht.QuickResult{
 		Rounds: []yacht.Round{{Rolls: []yacht.PlayerRoll{
 			{Player: "a", Dice: [5]int{1, 2, 3, 4, 5}, Sum: 15},
 			{Player: "b", Dice: [5]int{6, 6, 6, 6, 6}, Sum: 30},
 		}}},
 		Loser: "a",
 	}
-	text := chickenResultText(res, config.ToneFull, chickenFirst)
+	text := quickResultText(res, config.ToneFull, quickFirst)
 	lines := strings.Split(text, "\n")
 	if len(lines) != 3 {
 		t.Fatalf("줄 수 = %d, want 3 (참가자 2 + 당첨): %q", len(lines), text)
@@ -166,18 +172,18 @@ func TestChickenResultText_재굴림없음(t *testing.T) {
 	if !strings.HasSuffix(lines[1], " = 30") || !strings.HasPrefix(lines[1], mention("b")) {
 		t.Errorf("line1 = %q", lines[1])
 	}
-	wantLoser := voice.Say(voice.ChickenLoser, config.ToneFull, chickenFirst, "{user}", mention("a"))
+	wantLoser := voice.Say(voice.YachtLoser, config.ToneFull, quickFirst, "{user}", mention("a"))
 	if lines[2] != wantLoser {
 		t.Errorf("line2 = %q, want %q", lines[2], wantLoser)
 	}
-	tie := voice.Say(voice.ChickenTie, config.ToneFull, chickenFirst)
+	tie := voice.Say(voice.YachtTie, config.ToneFull, quickFirst)
 	if strings.Contains(text, tie) {
 		t.Error("첫 라운드에는 동점 문구가 없어야 한다")
 	}
 }
 
-func TestChickenResultText_재굴림_라운드는_동점문구가_앞에(t *testing.T) {
-	res := yacht.ChickenResult{
+func TestQuickResultText_재굴림_라운드는_동점문구가_앞에(t *testing.T) {
+	res := yacht.QuickResult{
 		Rounds: []yacht.Round{
 			{Rolls: []yacht.PlayerRoll{
 				{Player: "a", Dice: [5]int{1, 1, 1, 1, 1}, Sum: 5},
@@ -191,13 +197,13 @@ func TestChickenResultText_재굴림_라운드는_동점문구가_앞에(t *test
 		},
 		Loser: "a",
 	}
-	text := chickenResultText(res, config.ToneMild, chickenFirst)
+	text := quickResultText(res, config.ToneMild, quickFirst)
 	lines := strings.Split(text, "\n")
 	// 3 + (동점 1 + 2) + 당첨 1
 	if len(lines) != 7 {
 		t.Fatalf("줄 수 = %d, want 7: %q", len(lines), text)
 	}
-	tie := voice.Say(voice.ChickenTie, config.ToneMild, chickenFirst)
+	tie := voice.Say(voice.YachtTie, config.ToneMild, quickFirst)
 	if lines[3] != tie {
 		t.Errorf("line3 = %q, want 동점 문구 %q", lines[3], tie)
 	}
@@ -209,25 +215,25 @@ func TestChickenResultText_재굴림_라운드는_동점문구가_앞에(t *test
 	}
 }
 
-func TestChickenSettle_2명미만은_취소(t *testing.T) {
-	got := chickenSettle([]string{"a"}, config.ToneFull, chickenSeq(3), chickenFirst)
-	want := voice.Say(voice.ChickenCancel, config.ToneFull, chickenFirst)
+func TestQuickSettle_2명미만은_취소(t *testing.T) {
+	got := quickSettle([]string{"a"}, config.ToneFull, quickSeq(3), quickFirst)
+	want := voice.Say(voice.YachtCancel, config.ToneFull, quickFirst)
 	if got != want {
 		t.Errorf("settle = %q, want %q", got, want)
 	}
 }
 
-func TestChickenSettle_정상(t *testing.T) {
+func TestQuickSettle_정상(t *testing.T) {
 	// a 는 1 만, b 는 6 만 나오는 Roll: 호출 순서 a×5, b×5
-	roll := chickenSeq(1, 1, 1, 1, 1, 6, 6, 6, 6, 6)
-	got := chickenSettle([]string{"a", "b"}, config.ToneMild, roll, chickenFirst)
-	if !strings.Contains(got, voice.Say(voice.ChickenLoser, config.ToneMild, chickenFirst, "{user}", mention("a"))) {
+	roll := quickSeq(1, 1, 1, 1, 1, 6, 6, 6, 6, 6)
+	got := quickSettle([]string{"a", "b"}, config.ToneMild, roll, quickFirst)
+	if !strings.Contains(got, voice.Say(voice.YachtLoser, config.ToneMild, quickFirst, "{user}", mention("a"))) {
 		t.Errorf("a 가 당첨이어야 한다: %q", got)
 	}
 }
 
-func TestChickenJoinRow(t *testing.T) {
-	row := chickenJoinRow(config.ToneFull, chickenFirst)
+func TestQuickJoinRow(t *testing.T) {
+	row := quickJoinRow(config.ToneFull, quickFirst)
 	if len(row) != 1 {
 		t.Fatalf("row 수 = %d", len(row))
 	}
@@ -240,29 +246,45 @@ func TestChickenJoinRow(t *testing.T) {
 		t.Fatalf("component = %#v", ar.Components[0])
 	}
 	id, err := interactions.Decode(btn.CustomID)
-	if err != nil || id.Feature != "chicken" || id.Action != "join" {
+	if err != nil || id.Feature != "quick" || id.Action != "join" {
 		t.Errorf("custom_id = %q (%v)", btn.CustomID, err)
 	}
-	if btn.Label != voice.Say(voice.JoinBtnLabel, config.ToneFull, chickenFirst) {
+	if btn.Label != voice.Say(voice.JoinBtnLabel, config.ToneFull, quickFirst) {
 		t.Errorf("label = %q", btn.Label)
 	}
 }
 
-// 같은 제안 메시지의 [야추로 정하기]를 여러 명이 거의 동시에 누르면, 첫 번째는 판을 열고 나머지는 참가한다.
-func TestChickenOpenOrJoin_동시클릭은_참가로(t *testing.T) {
-	reg := session.New()
-	if _, err := chickenOpenOrJoin(reg, "m1", "ch1", "u1", config.ToneMild, chickenFirst, nil); err != nil {
-		t.Fatalf("첫 클릭: %v", err)
+func TestQuickAsk(t *testing.T) {
+	for _, in := range []string{
+		"야추겜 ㄱㄱ", "야추겜ㄱㄱ", "야추 ㄱ?", "야추 한판 하자", "야추 한 판?", "야추게임 할 사람", "야추 할래?", "야추 한판 ㄱ", "심심한데 야추 하자",
+	} {
+		if !quickAsk(in) {
+			t.Errorf("quickAsk(%q) = false, want true", in)
+		}
 	}
-	text, err := chickenOpenOrJoin(reg, "m1", "ch1", "u2", config.ToneMild, chickenFirst, nil)
-	if err != nil {
-		t.Fatalf("두 번째 클릭은 참가여야 한다: %v", err)
+	for _, in := range []string{
+		"", "야추", "야추겜 졌다", "야추 고수", "야추 한판 졌음", "야추겜 재밌었다", "치킨 ㄱㄱ", "어제 야추 했는데",
+	} {
+		if quickAsk(in) {
+			t.Errorf("quickAsk(%q) = true, want false", in)
+		}
 	}
-	if !strings.Contains(text, mention("u2")) {
-		t.Errorf("모집 화면에 u2 가 없다: %q", text)
+}
+
+func TestQuickDecide(t *testing.T) {
+	c := NewQuick(session.New())
+	for id := range config.Channels {
+		if !c.Decide(id, false, "야추겜 ㄱㄱ") {
+			t.Errorf("채널 %s: 직접 부르면 두 방 모두 열려야 한다", id)
+		}
+		if c.Decide(id, true, "야추겜 ㄱㄱ") {
+			t.Errorf("채널 %s: 봇 메시지에 반응했다", id)
+		}
+		if c.Decide(id, false, "/야추겜 ㄱㄱ") || c.Decide(id, false, "!야추겜 ㄱㄱ") {
+			t.Errorf("채널 %s: 명령어에 반응했다", id)
+		}
 	}
-	if _, err := chickenOpenOrJoin(reg, "m1", "ch1", "u1", config.ToneMild, chickenFirst, nil); !errors.Is(err, session.ErrAlreadyJoined) {
-		t.Errorf("이미 참가한 사람의 재클릭 = %v, want ErrAlreadyJoined", err)
+	if c.Decide("0", false, "야추겜 ㄱㄱ") {
+		t.Error("등록 안 된 채널에서 반응했다")
 	}
-	reg.CloseAll()
 }

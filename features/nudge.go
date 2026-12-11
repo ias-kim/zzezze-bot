@@ -24,11 +24,10 @@ const (
 	nudgeTriggerTime    = "time"
 )
 
-// custom_id 의 feature 이름. 버튼을 받는 쪽(B 치킨, C 시간 투표)과 맞춘 값이다.
+// custom_id 의 feature 이름. 버튼을 받는 쪽(timepoll.go)과 맞춘 값이다.
 const (
 	nudgeFeature       = "nudge"
 	nudgeActionMute    = "mute"
-	nudgeChickenFeat   = "chicken"
 	nudgeTimeVoteFeat  = "timevote"
 	nudgeActionOpenBtn = "open"
 )
@@ -55,7 +54,7 @@ func nudgeTrigger(content string) (string, bool) {
 	return "", false
 }
 
-// Nudge 는 2번방 대화에서 "야추로 정하기"/"시간 투표"를 제안한다. Pick 과 Now 는 테스트에서 바꾼다.
+// Nudge 는 2번방의 치킨·시간 얘기에 시간 투표를 제안한다. Pick 과 Now 는 테스트에서 바꾼다.
 type Nudge struct {
 	gate *quiet.Gate
 	Pick voice.Picker
@@ -76,6 +75,9 @@ func (n *Nudge) Decide(channelID string, fromBot bool, content string) (string, 
 	if !config.Enabled(channelID, config.Nudge) {
 		return "", false
 	}
+	if quickAsk(content) { // 야추 판이 열리는 메시지에는 제안을 겹쳐 달지 않는다
+		return "", false
+	}
 	trigger, ok := nudgeTrigger(content)
 	if !ok {
 		return "", false
@@ -88,21 +90,16 @@ func (n *Nudge) Decide(channelID string, fromBot bool, content string) (string, 
 
 // nudgeReply 는 제안 대사와 버튼 한 줄을 만든다. 순수 함수라 디스코드 없이 테스트한다.
 func nudgeReply(trigger string, tone config.Tone, pick voice.Picker) (string, []discordgo.MessageComponent) {
-	var (
-		text      voice.Key
-		openLabel voice.Key
-		openID    interactions.ID
-	)
+	var text voice.Key
 	switch trigger {
 	case nudgeTriggerChicken:
-		text, openLabel = voice.NudgeChicken, voice.ChickenBtnLabel
-		openID = interactions.ID{Feature: nudgeChickenFeat, Action: nudgeActionOpenBtn}
+		text = voice.NudgeChicken
 	case nudgeTriggerTime:
-		text, openLabel = voice.NudgeTime, voice.TimeBtnLabel
-		openID = interactions.ID{Feature: nudgeTimeVoteFeat, Action: nudgeActionOpenBtn}
+		text = voice.NudgeTime
 	default:
 		return "", nil
 	}
+	openID := interactions.ID{Feature: nudgeTimeVoteFeat, Action: nudgeActionOpenBtn}
 	muteID := interactions.ID{Feature: nudgeFeature, Action: nudgeActionMute, Arg: trigger}
 
 	openCustom, err1 := interactions.Encode(openID)
@@ -113,7 +110,7 @@ func nudgeReply(trigger string, tone config.Tone, pick voice.Picker) (string, []
 		return voice.Say(text, tone, pick), nil
 	}
 	row := discordgo.ActionsRow{Components: []discordgo.MessageComponent{
-		discordgo.Button{Label: voice.Say(openLabel, tone, pick), Style: discordgo.PrimaryButton, CustomID: openCustom},
+		discordgo.Button{Label: voice.Say(voice.TimeBtnLabel, tone, pick), Style: discordgo.PrimaryButton, CustomID: openCustom},
 		discordgo.Button{Label: voice.Say(voice.MuteBtnLabel, tone, pick), Style: discordgo.SecondaryButton, CustomID: muteCustom},
 	}}
 	return voice.Say(text, tone, pick), []discordgo.MessageComponent{row}
@@ -127,12 +124,7 @@ func (n *Nudge) Handle(s *discordgo.Session, m *discordgo.MessageCreate) {
 	}
 	cfg, _ := config.Lookup(m.ChannelID)
 	content, comps := nudgeReply(trigger, cfg.Tone, n.Pick)
-	_, err := s.ChannelMessageSendComplex(m.ChannelID, &discordgo.MessageSend{
-		Content:         content,
-		Components:      comps,
-		Reference:       m.Reference(),
-		AllowedMentions: noMentions,
-	})
+	_, err := replyTo(s, m, content, comps)
 	if err != nil {
 		log.Printf("nudge 전송 실패 (channel=%s trigger=%s): %v", m.ChannelID, trigger, err)
 	}

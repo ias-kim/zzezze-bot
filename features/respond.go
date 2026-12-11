@@ -7,10 +7,20 @@ import (
 )
 
 // 버튼 상호작용 응답 헬퍼. 디스코드는 3초 안에 응답을 요구하므로 핸들러는 판단 직후 이 중 하나를 부른다.
-// 여러 기능(nudge, chicken, timevote)이 같이 쓰므로 기능 파일에 따로 만들지 않는다.
+// 여러 기능(nudge, quick, timevote)이 같이 쓰므로 기능 파일에 따로 만들지 않는다.
 
 // noMentions 는 봇 메시지가 아무도 호출(ping)하지 않게 한다.
 var noMentions = &discordgo.MessageAllowedMentions{}
+
+// replyTo 는 메시지에 답장을 단다. 멘션 알림은 끈다.
+func replyTo(s *discordgo.Session, m *discordgo.MessageCreate, content string, components []discordgo.MessageComponent) (*discordgo.Message, error) {
+	return s.ChannelMessageSendComplex(m.ChannelID, &discordgo.MessageSend{
+		Content:         content,
+		Components:      components,
+		Reference:       m.Reference(),
+		AllowedMentions: noMentions,
+	})
+}
 
 // replyEphemeral 은 누른 사람에게만 보이는 메시지로 응답한다(만료·거절 안내용).
 func replyEphemeral(s *discordgo.Session, i *discordgo.InteractionCreate, text string) {

@@ -3,46 +3,33 @@
 > 하루 작업이 끝날 때마다 이 파일을 **덮어써서** 갱신한다. 지난 기록은 `git log -p docs/handoff.md`로 본다.
 > 새 세션은 이 파일 → `docs/exec-plans/active/` 순서로 읽고 시작한다.
 
-- 마지막 갱신: 2026-10-16
-- 브랜치: `feat/phase1-chicken` (PR #1, main 미병합)
-- 진행 중 계획: [phase1-chicken.md](exec-plans/active/phase1-chicken.md)
+- 마지막 갱신: 2026-12-11
+- 브랜치: `feat/split-bill` (`feat/phase1-chicken`은 PR #2로 main에 병합됨)
+- 진행 중 계획: [split-bill.md](exec-plans/active/split-bill.md), [phase1-chicken.md](exec-plans/active/phase1-chicken.md)(수동 확인만 남음)
 
 ## 오늘 한 것
 
-- **1차 3단계 `session.Registry`** (TDD, `4b8a9e9`)
-  - 메서드: `Start`(유저를 원자적으로 등록), `Join`, `Touch`(세대 검사), `Finish`(1회 보장), `Do`(판별 락), `CloseAll`
-  - 가짜 타이머를 주입해 아래 경우를 `-race`로 고정했다.
-    - 만료와 클릭이 동시에 들어오는 경합
-    - `Touch` 전에 걸린 타이머가 늦게 발화하는 경우
-    - 종료 뒤에 타이머가 발화하는 경우
-  - 락은 "판별 락 → Registry 락" 한 방향으로만 잡는다. `Do`의 fn 안에서는 I/O를 하지 않는다(패키지 주석에 적음).
-- **1차 4단계 밈 자동 반응** (TDD, `d146dc2`)
-  - `features/autoreply.go`: 쮀쮀이야 계열과 그 변형에 답장(reply)으로 반응하고 멘션 알림은 끈다.
-    - 변형: 줴줴이야, 체재희야, 제제이야, "주 ㅔ" 같은 자모 분리
-    - 무시: 봇 메시지, `/`나 `!`로 시작하는 메시지, AutoReply가 꺼진 채널
-  - 새 순수 패키지 `quiet/`: 채널+트리거별 쿨다운(30분)
-  - `main.go`에 핸들러를 연결했다.
-- `.gitignore`에 `.obsidian/`, `/StudyVault/`를 추가했다(개인 노트 제외).
-- 각 단계의 완료 기준을 코드보다 먼저 exec-plan에 적고, AGENTS.md와 설계 문서를 함께 갱신했다.
+- PR #2를 main에 병합했다. 2026-11-30에 EC2로 배포한 코드와 같다.
+- 정산을 N분의 1 계산으로 바꾸고 야추 판을 놀이로 분리했다([ADR 0006](adr/0006-split-bill-and-yacht-as-play.md)).
+  - `정산 84000 @철수 @영희` → 1인당 금액 (`settle/`, `features/settle.go`)
+  - "야추겜 ㄱㄱ" → 바로 모집, 꼴찌만 발표 (`features/quick.go`, 옛 `chicken.go`)
+  - "치킨 시킬까?" → 시간 투표 제안
 
 ## 다음 할 것
 
-1. **5단계**: `yacht/chicken.go` 순수 로직(2명 미만이면 취소, 동점이면 최대 3라운드 재굴림 후 무작위) → `features/nudge.go` 치킨 흐름
-   - nudge 트리거 테스트 데이터는 사용자가 2번방 문장을 모아야 만들 수 있다. 그 전에는 `yacht/chicken.go`부터 할 수 있다.
-   - "오늘 그만"(KST 자정까지 끄기)은 이때 `quiet/`에 추가한다.
-2. 6단계 시간 투표: 문장 수집과 상관없이 먼저 할 수 있다.
-3. 7단계(테스트 서버 확인) 때 autoreply가 실제로 답장으로 붙는지 손으로 확인한다.
+1. `feat/split-bill` PR을 병합하고 `scripts/deploy.sh deploy zzezze`로 배포한다. **EC2에는 아직 예전 버전(꼴찌가 쏘는 판)이 있다.**
+2. 서버에서 손으로 확인한다: 정산 답장, 야추 2명 이상 결과, 끝난 판 버튼, 밈 30분 쿨다운, 모집 중 종료 안내.
+3. 확인이 끝나면 두 exec-plan을 `completed/`로 옮긴다.
 
 ## 막힌 것 / 사용자에게 필요한 것
 
-- **2번방 문장 수집 과제**: 치킨이나 시간 얘기가 나온 실제 문장을 원문 그대로 모아야 한다(반응해야 할 것과 반응하면 안 되는 것). 5단계 nudge를 시작하기 전에 필요하다.
-- **밈 트리거 오작동 관찰**: 변형까지 넓혔기 때문에 "제제이야" 같은 이름이 쓰이면 오작동할 수 있다. 1차 배포 후 지켜본다. 표는 `features/autoreply_test.go`에 있다.
-- **`voice/lines.go` 대사 다듬기**: 지금은 초안이다.
-- PR #1 병합 여부는 사용자가 결정한다.
+- 남은 브랜치 `claude/great-albattani-dtj07o`(방 구분 폐지, 음식 전체로 트리거 확장)와 `claude/stoic-brown-623ddx`(약속 카드, AI 판정)를 어떻게 할지 정해야 한다. 둘 다 main과 충돌하고 ADR 번호 0006·0007이 겹친다.
+- 2번방 실제 문장으로 `features/testdata/nudge_*.txt`를 채워야 한다(지금은 초안).
+- `voice/lines.go` 대사는 초안이다.
+- AWS 무료 플랜이 2027-05-06에 끝난다. 그 전에 유료 전환 여부를 정한다.
 
 ## 새로 내린 결정
 
-- `session.Registry`는 봇 전체에 인스턴스 하나만 두고 판 상태는 `any`로 담는다. 그래서 "한 유저 동시에 판 1개" 규칙은 기능을 가로질러 적용된다.
-- 방치 시간은 `Start`할 때 고정한다. `Touch(msgID)`는 시간을 인자로 받지 않는다(2차 대결에서 필요해지면 추가한다).
-- 밈 트리거를 변형까지 넓혔다. 반응은 답장으로 하고, 쿨다운은 순수 패키지 `quiet/`로 분리했다(사용자 결정).
-- `.obsidian/`, `StudyVault/`는 레포에 올리지 않는다.
+- 정산 인원은 멘션한 사람 + 쓴 사람이고, 쓴 사람이 결제자다(사용자 결정).
+- 10원 미만은 버린다. 걷는 돈이 총액을 넘지 않게 하기 위해서다.
+- 야추는 직접 부를 때만 열고 돈 얘기를 하지 않는다(사용자 결정).

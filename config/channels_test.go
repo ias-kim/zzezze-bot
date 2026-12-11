@@ -19,6 +19,8 @@ func TestEnabled(t *testing.T) {
 		{"1번방은 nudge 없음", chatRoom, Nudge, false},
 		{"2번방 자동 반응", gaeggul, AutoReply, true},
 		{"2번방 야추", gaeggul, Yacht, true},
+		{"1번방 정산", chatRoom, Settle, true},
+		{"2번방 정산", gaeggul, Settle, true},
 		{"2번방 nudge", gaeggul, Nudge, true},
 		{"등록 안 된 채널", "999", AutoReply, false},
 		{"빈 채널 ID", "", Yacht, false},

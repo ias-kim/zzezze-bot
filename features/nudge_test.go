@@ -219,7 +219,7 @@ func TestNudgeReply(t *testing.T) {
 		openLbl voice.Key
 		muteID  string
 	}{
-		{nudgeTriggerChicken, voice.NudgeChicken, "chicken:open", voice.ChickenBtnLabel, "nudge:mute:chicken"},
+		{nudgeTriggerChicken, voice.NudgeChicken, "timevote:open", voice.TimeBtnLabel, "nudge:mute:chicken"},
 		{nudgeTriggerTime, voice.NudgeTime, "timevote:open", voice.TimeBtnLabel, "nudge:mute:time"},
 	}
 	for _, tone := range []config.Tone{config.ToneMild, config.ToneFull} {
@@ -251,5 +251,15 @@ func TestNudgeReply(t *testing.T) {
 				t.Errorf("open custom_id Decode 실패: %v", err)
 			}
 		}
+	}
+}
+
+// 야추를 부른 메시지에는 야추 판이 열리므로 제안을 겹쳐 달지 않는다.
+func TestNudgeSkipsYachtCall(t *testing.T) {
+	now := time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)
+	on := nudgeChannel(t, true)
+	n := newTestNudge(&now)
+	if trig, ok := n.Decide(on, false, "치킨 기다리면서 야추겜 ㄱㄱ"); ok {
+		t.Errorf("Decide = (%q, true), want 무시", trig)
 	}
 }

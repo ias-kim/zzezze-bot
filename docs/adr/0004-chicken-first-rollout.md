@@ -2,7 +2,7 @@
 
 ## 상태
 
-승인됨 (2026-09-23, /plan-eng-review D14)
+승인됨 (2026-09-23, /plan-eng-review D14). 치킨 판("꼴찌가 낸다")은 [ADR 0006](0006-split-bill-and-yacht-as-play.md)이 대체했다.
 
 ## 맥락
 

@@ -8,8 +8,9 @@ type Feature string
 
 const (
 	AutoReply Feature = "autoReply" // 쮀쮀이야 계열 밈 자동 반응
-	Yacht     Feature = "yacht"     // /야추, /포인트, /랭킹
+	Yacht     Feature = "yacht"     // "야추겜 ㄱㄱ" 판 (2차: /야추, /포인트, /랭킹)
 	Nudge     Feature = "nudge"     // 치킨/시간 대화 트리거 (2번방 전용)
+	Settle    Feature = "settle"    // "정산 84000 @철수" → N분의 1 계산
 )
 
 // Tone 은 봇 대사의 말투 강도다.
@@ -35,12 +36,12 @@ type ChannelConfig struct {
 var Channels = map[string]ChannelConfig{
 	"1482655057211162746": { // #채팅방 (1번방). 주의: 서버 ID 1482655053646135440 과 헷갈리기 쉽다
 		Name:     "채팅방",
-		Features: []Feature{AutoReply, Yacht},
+		Features: []Feature{AutoReply, Yacht, Settle},
 		Tone:     ToneMild,
 	},
 	"1538222697501298782": { // #개꿀이즤 (2번방)
 		Name:     "개꿀이즤",
-		Features: []Feature{AutoReply, Yacht, Nudge},
+		Features: []Feature{AutoReply, Yacht, Nudge, Settle},
 		Tone:     ToneFull,
 	},
 }
